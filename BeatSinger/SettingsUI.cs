@@ -147,8 +147,9 @@ public class SettingsUI : Config
             GetInt(Section_TextStyle, "ColorA", 255, true) / 255f);
         Position = new Vector3(
             GetFloat(Section_TextStyle, "PosX", 0, true),
-            GetFloat(Section_TextStyle, "PosY", 4, true),
-            GetFloat(Section_TextStyle, "PosZ", 0, true));
+            GetFloat(Section_TextStyle, "PosY", 1.5f, true),
+            GetFloat(Section_TextStyle, "PosZ", 10f, true));
+
         SettingsReloaded?.Invoke(this, EventArgs.Empty);
     }
 }

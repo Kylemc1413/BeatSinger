@@ -26,6 +26,8 @@ public class FlyingTextLyricSpawner : ILyricSpawner
         bool initialShake = textSpawner._shake;
         Color initialcolor = textSpawner._color;
         float initialSize = textSpawner._fontSize;
+        float initialYTarget = textSpawner._targetYPos;
+        float initialZTarget = textSpawner._targetZPos;
 #if DEBUG
         if (Plugin.Config.VerboseLogging)
         {
@@ -48,9 +50,13 @@ public class FlyingTextLyricSpawner : ILyricSpawner
         if (fontSize > 0)
             textSpawner._fontSize = fontSize;
 
+        textSpawner._targetYPos = Plugin.Config.Position.y;
+        textSpawner._targetZPos = Plugin.Config.Position.z;
         textSpawner.SpawnText(Plugin.Config.Position, Quaternion.identity, Quaternion.Inverse(Quaternion.identity), text);
 
         // Reset values
+        textSpawner._targetYPos = initialYTarget;
+        textSpawner._targetZPos = initialZTarget;
         textSpawner._duration = initialDuration;
         textSpawner._shake = initialShake;
         textSpawner._color = initialcolor;

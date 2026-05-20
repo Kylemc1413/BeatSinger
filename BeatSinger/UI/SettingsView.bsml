@@ -15,7 +15,7 @@
           <clickable-text text='Back' click-event='back' />
           <slider-setting text='X Position' value='PosX' increment='0.5' min='-10' max='10' apply-on-change='true' />
           <slider-setting text='Y Position' value='PosY' increment='0.5' min='-10' max='10' apply-on-change='true' />
-          <slider-setting text='Z Position' value='PosZ' increment='0.5' min='-10' max='10' apply-on-change='true' />
+          <slider-setting text='Z Position' value='PosZ' increment='0.5' min='5' max='20' apply-on-change='true' />
         </settings-container>
       </settings-submenu>
     </settings-container>
