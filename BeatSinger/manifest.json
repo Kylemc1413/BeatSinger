@@ -2,6 +2,7 @@
   "$schema": "https://raw.githubusercontent.com/bsmg/BSIPA-MetadataFileSchema/master/Schema.json",
   "id": "BeatSinger",
   "name": "BeatSinger",
+  "links": { "project-source": "https://github.com/kylemc1413/BeatSinger" },
   "author": "Grégoire Geis, Zingabopp",
   "version": "1.3.0",
   "description": "Displays song lyrics in-game.",

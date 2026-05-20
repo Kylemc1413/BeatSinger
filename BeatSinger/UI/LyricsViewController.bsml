@@ -11,7 +11,7 @@
           <text data='ToEnd' data-formatter='TimeSpanFormatter' data-format='\ \ %s\.%ff\s'/>
         </horizontal>
       </horizontal>
-      <button text='Close' on-click='CloseClicked' preferred-height='5' />
+      <button text='Close' on-click='CloseClicked' preferred-height='10' />
     </horizontal>
     <vertical preferred-height='45' preferred-width='95' child-control-width='true' child-control-height='true' >
       <text text='~CurrentText' font-align='Center' font-size='~CurrentTextSize' font-color='~CurrentTextColor' word-wrapping='true' />

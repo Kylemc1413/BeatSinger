@@ -21,18 +21,20 @@ public sealed class Plugin
     {
         get => _selectedLevel;
     }
-    private static SubtitleContainer selectedLevelSubtitles;
 
     internal static IPALogger Logger;
     internal static PluginMetadata PluginMetadata;
-    internal static Settings Config;
-    private static ModifiersConfig _modifierConfig;
+    internal static SettingsUI Config;
+    private static ModifiersUI _modifierConfig;
+
+    private static SubtitleContainer selectedLevelSubtitles;
     /// <summary>
     /// Do not use an empty container and add subtitles after without raising <see cref="SelectedLevelChanged"/>,
-    /// <see cref="ModifiersConfig"/> will not update it's enabled state properly.
+    /// <see cref="ModifiersUI"/> will not update it's enabled state properly.
     /// </summary>
     internal static SubtitleContainer SelectedLevelSubtitles { get => selectedLevelSubtitles; }
     internal static bool SubtitlesLoaded => (selectedLevelSubtitles?.Count ?? 0) > 0;
+
     internal static event EventHandler<LyricsFetchedEventArgs> SelectedLevelChanged;
 
     [Init]
@@ -51,10 +53,11 @@ public sealed class Plugin
 
     private void BSEvents_earlyMenuSceneLoadedFresh(ScenesTransitionSetupDataSO obj)
     {
-        _modifierConfig = new ModifiersConfig();
-        Config = new Settings();
+        Config = new SettingsUI();
         Config.Load();
         BeatSaberMarkupLanguage.Settings.BSMLSettings.Instance.AddSettingsMenu(PluginMetadata.Name, "BeatSinger.UI.SettingsView.bsml", Config);
+
+        _modifierConfig = new ModifiersUI();
         BeatSaberMarkupLanguage.GameplaySetup.GameplaySetup.Instance.AddTab(PluginMetadata.Name, "BeatSinger.UI.ModifiersView.bsml", _modifierConfig);
     }
 
@@ -120,7 +123,7 @@ public sealed class Plugin
 
     private void OnMenuSceneActive()
     {
-        if (SelectedLevelSubtitles == null && SelectedLevel.hasPrecalculatedData)
+        if (SelectedLevelSubtitles == null && SelectedLevel != null && !SelectedLevel.hasPrecalculatedData)
         {
             SubtitleContainer subtitles = GetSubtitlesForLevel(SelectedLevel);
             selectedLevelSubtitles = subtitles;
@@ -141,7 +144,7 @@ public sealed class Plugin
             Plugin.Logger?.Debug($"Level selected: {level?.songName}");
         _selectedLevel = level;
         selectedLevelSubtitles = null;
-        if (_selectedLevel is not null && _selectedLevel.hasPrecalculatedData)
+        if (_selectedLevel is not null && !_selectedLevel.hasPrecalculatedData)
         {
             SubtitleContainer subtitles = GetSubtitlesForLevel(_selectedLevel);
             selectedLevelSubtitles = subtitles;
@@ -171,6 +174,5 @@ public sealed class Plugin
     {
         Scene gameScene = SceneManager.GetActiveScene();
         GameLyricsComponent lyricsComponent = gameScene.GetRootGameObjects()[0].AddComponent<GameLyricsComponent>();
-
     }
 }
