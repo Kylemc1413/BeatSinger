@@ -14,49 +14,36 @@ Displays song lyrics in-game.
 
 ## Usage
 - When lyrics for a song can be found, the message "lyrics found" will be shown at the beginning of the level song.
-- Lyrics are automatically looked up using [musixmatch](https://www.musixmatch.com); you do not need to add them yourself.
-- You can press the `Right Thumbstick` (or trackpad on the Vive)
-  to toggle lyrics in-game. The key can be changed in
-  `Beat Saber\UserData\modprefs.ini`, by setting `ToggleKeyCode`
-  to a valid `KeyCode` value.
+- Lyrics are automatically looked up using [lrcLib](https://lrclib.net); you do not need to add them yourself.
+
+## Ingame Configuration
+### Mod Settings Menu
+![Mod Settings Menu](modSettings.png)
+
+The Mod Settings Menu allows you to customize how the lyrics are displayed, by adding delaying their start/end, customizing elements of the lyric text such as Style/Position/Color, and modifying whether fetched lyrics are automatically saved to the song folder when loading into a song
+
+### Gameplay Setup Menu
+![Gameplay Setup Menu](gameplaySetup.png)
+
+The Gameplay setup menu for the mod allows for fetching and previewing lyrics outside of the song, adjusting the timing of the lyrics, and saving the modified timings to the lyrics file in the song folder
 
 ### Custom lyrics
 Even though lyrics can be looked up automatically, it can be interesting to have
 custom lyrics either for quality, or for offline access.
 
 BeatSinger will thus load lyrics in the following order:
-1. File named `lyrics.json` in the directory of the song.
+1. File named `lyrics.lrc` in the directory of the song.
 2. File named `lyrics.srt` in the directory of the song.
 3. Online resolution.
    * Songs fetched from online services will be saved to the song folder as `lyrics.json` if `SaveFetchedLyrics` is enabled in the config file.
 
-#### JSON files must have one the following formats:
-* Local lyrics files can specify a `timeOffset` and/or `timeScale` to change the timing for all lyrics
-  * `timeOffset` will change all `time` and `end` (if used) by the specified number of seconds. Default is `0`.
-  * `timeScale` will multiply all `time` and `end` (if used) by the given value. This is useful for songs that have been sped up or slowed down by the mapper. Default is `1`.
-```json
-{
-  "timeOffset" : 1.5,
-  "timeScale" : 0.98,
-  "subtitles" : [
-    {
-      "text" : "Never gonna give you up",
-      "time" : 10.00,
-      "end": 11.10
-    },
-    {
-      "text" : "Never gonna let you down",
-      "time" : 11.24
-    }
-  ]
-}
-```
-```json
-[
-  { "text": "Never gonna give you up", "time": 10.00, "end": 11.10 },
-  { "text": "Never gonna let you down", "time": 11.24 },
-  "..."
-]
+#### LRC files must have the following format:
+- Offset is optional and will modify the time of each subtitle when loading the file, offset is not used when saying files from in-game
+```lrc
+[offset:1.05]
+[00:18.37] Never gonna give you up.
+[00:22.10] Never gonna let you down.
+[00:25.18] 
 ```
 
 #### SRT files must have the following format:
