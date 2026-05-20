@@ -78,7 +78,7 @@ namespace BeatSinger
 
             if (sceneSetupData == null)
                 yield break;
-            AudioTimeSyncController audioTimeSyncController = Accessors.Access_AudioTimeSync(ref songController);
+            AudioTimeSyncController audioTimeSyncController = songController._audioTimeSyncController;
             if (audioTimeSyncController == null)
             {
                 Plugin.Logger?.Error($"Could not get the AudioTimeSyncController.");

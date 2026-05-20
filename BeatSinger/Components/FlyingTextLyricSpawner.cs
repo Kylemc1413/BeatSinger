@@ -22,10 +22,10 @@ namespace BeatSinger.Components
             // Save the initial float _duration field to a variable,
             // then set it to the chosen duration, call SpawnText, and restore the
             // previously saved duration.
-            float initialDuration = Accessors.Access_FlyingTextDuration(ref textSpawner);
-            bool initialShake = Accessors.Access_FlyingTextShake(ref textSpawner);
-            Color initialcolor = Accessors.Access_FlyingTextColor(ref textSpawner);
-            float initialSize = Accessors.Access_FlyingTextFontSize(ref textSpawner);
+            float initialDuration = textSpawner._duration;
+            bool initialShake = textSpawner._shake;
+            Color initialcolor = textSpawner._color;
+            float initialSize = textSpawner._fontSize;
 #if DEBUG
             if (Plugin.Config.VerboseLogging)
             {
@@ -41,20 +41,20 @@ namespace BeatSinger.Components
                 Plugin.Logger?.Warn($"Text '{text}' has a duration less than 0. Using 1s instead.");
                 duration = 1;
             }
-            Accessors.Access_FlyingTextDuration(ref textSpawner) = duration;
-            Accessors.Access_FlyingTextShake(ref textSpawner) = enableShake;
+            textSpawner._duration = duration;
+            textSpawner._shake = enableShake;
             if (color.HasValue)
-                Accessors.Access_FlyingTextColor(ref textSpawner) = color.Value;
+                textSpawner._color = color.Value;
             if (fontSize > 0)
-                Accessors.Access_FlyingTextFontSize(ref textSpawner) = fontSize;
+                textSpawner._fontSize = fontSize;
 
             textSpawner.SpawnText(Plugin.Config.Position, Quaternion.identity, Quaternion.Inverse(Quaternion.identity), text);
 
             // Reset values
-            Accessors.Access_FlyingTextDuration(ref textSpawner) = initialDuration;
-            Accessors.Access_FlyingTextShake(ref textSpawner) = initialShake;
-            Accessors.Access_FlyingTextColor(ref textSpawner) = initialcolor;
-            Accessors.Access_FlyingTextFontSize(ref textSpawner) = initialSize;
+            textSpawner._duration = initialDuration;
+            textSpawner._shake = initialShake;
+            textSpawner._color = initialcolor;
+            textSpawner._fontSize = initialSize;
         }
     }
 }

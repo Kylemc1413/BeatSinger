@@ -40,12 +40,6 @@ public sealed class Plugin
     {
         Logger = ipaLogger;
         PluginMetadata = pluginMetadata;
-        Config = new Settings();
-        Config.Load();
-        if (Config.VerboseLogging)
-            Logger.Debug($"VerboseLogging enabled.");
-        BeatSaberMarkupLanguage.Settings.BSMLSettings.Instance.AddSettingsMenu(PluginMetadata.Name, "BeatSinger.UI.SettingsView.bsml", Config);
-        _modifierConfig = new ModifiersConfig();
     }
 
     [OnEnable]
@@ -53,6 +47,14 @@ public sealed class Plugin
     {
         SubscribeEvents();
         SongCore.Collections.RegisterCapability("BeatSinger");
+    }
+
+    private void BSEvents_earlyMenuSceneLoadedFresh(ScenesTransitionSetupDataSO obj)
+    {
+        _modifierConfig = new ModifiersConfig();
+        Config = new Settings();
+        Config.Load();
+        BeatSaberMarkupLanguage.Settings.BSMLSettings.Instance.AddSettingsMenu(PluginMetadata.Name, "BeatSinger.UI.SettingsView.bsml", Config);
         BeatSaberMarkupLanguage.GameplaySetup.GameplaySetup.Instance.AddTab(PluginMetadata.Name, "BeatSinger.UI.ModifiersView.bsml", _modifierConfig);
     }
 
@@ -61,7 +63,6 @@ public sealed class Plugin
     {
         UnsubscribeEvents();
         SongCore.Collections.DeregisterCapability("BeatSinger");
-        BeatSaberMarkupLanguage.GameplaySetup.GameplaySetup.Instance.RemoveTab(PluginMetadata.Name);
     }
 
     [OnExit]
@@ -92,6 +93,7 @@ public sealed class Plugin
     private void SubscribeEvents()
     {
         UnsubscribeEvents();
+        BS_Utils.Utilities.BSEvents.earlyMenuSceneLoadedFresh += BSEvents_earlyMenuSceneLoadedFresh;
         BS_Utils.Utilities.BSEvents.gameSceneActive += OnGameSceneActive;
         BS_Utils.Utilities.BSEvents.levelSelected += OnLevelSelected;
         BS_Utils.Utilities.BSEvents.menuSceneActive += OnMenuSceneActive;
@@ -100,6 +102,7 @@ public sealed class Plugin
 
     private void UnsubscribeEvents()
     {
+        BS_Utils.Utilities.BSEvents.earlyMenuSceneLoadedFresh -= BSEvents_earlyMenuSceneLoadedFresh;
         BS_Utils.Utilities.BSEvents.gameSceneActive -= OnGameSceneActive;
         BS_Utils.Utilities.BSEvents.levelSelected -= OnLevelSelected;
         BS_Utils.Utilities.BSEvents.menuSceneActive -= OnMenuSceneActive;

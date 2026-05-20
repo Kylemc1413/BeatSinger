@@ -132,7 +132,7 @@ namespace BeatSinger
                 });
             }
             PreviewPlayer.CrossfadeTo(audioClip, -4f, 0, audioClip.length, null);
-            AudioSources = Accessors.Access_PreviewPlayerAudioSources(ref PreviewPlayer);
+            AudioSources = PreviewPlayer._audioSourceControllers.Select(x => x.audioSource).ToArray();
             if (audioClip != null && AudioSources != null && AudioSources.Length > 0)
             {
                 LyricsComponent = gameObject.AddComponent<LyricsComponent>();
