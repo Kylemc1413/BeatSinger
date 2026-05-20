@@ -9,6 +9,11 @@ namespace BeatSinger.Helpers
 {
     public static class Extensions
     {
+        public static string GetCustomLevelPath(this BeatmapLevel level)
+        {
+            return SongCore.Loader.CustomLevelLoader._loadedBeatmapSaveData[level.levelID].customLevelFolderInfo.folderPath;
+        }
+
         public static string GetReasonString(this MusixMatchStatus status)
         {
             switch (status)
@@ -52,6 +57,12 @@ namespace BeatSinger.Helpers
             }
             return array;
         }
+
+        public static string ToLrcString(this SubtitleContainer subtitles)
+        {
+            return "";
+        }
+
         public static JSONObject ToJson(this SubtitleContainer subtitles, bool convertSrt = false)
         {
             JSONObject jObject = new JSONObject();
@@ -77,8 +88,8 @@ namespace BeatSinger.Helpers
                 }
                 catch (Exception ex)
                 {
-                    Plugin.log?.Error($"Error in {eventName} handlers '{handlers[i]?.Method.Name}': {ex.Message}");
-                    Plugin.log?.Debug(ex);
+                    Plugin.Logger?.Error($"Error in {eventName} handlers '{handlers[i]?.Method.Name}': {ex.Message}");
+                    Plugin.Logger?.Debug(ex);
                 }
             }
         }
@@ -95,8 +106,8 @@ namespace BeatSinger.Helpers
                 }
                 catch (Exception ex)
                 {
-                    Plugin.log?.Error($"Error in {eventName} handlers '{handlers[i]?.Method.Name}': {ex.Message}");
-                    Plugin.log?.Debug(ex);
+                    Plugin.Logger?.Error($"Error in {eventName} handlers '{handlers[i]?.Method.Name}': {ex.Message}");
+                    Plugin.Logger?.Debug(ex);
                 }
             }
         }

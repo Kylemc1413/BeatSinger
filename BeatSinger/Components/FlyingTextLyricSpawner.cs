@@ -14,7 +14,7 @@ namespace BeatSinger.Components
 
         public FlyingTextLyricSpawner(FlyingTextSpawner spawner) => textSpawner = spawner ?? throw new ArgumentNullException(nameof(spawner));
 
-        public void SpawnText(string text, float duration) => SpawnText(text, duration, false, null, Plugin.config.TextSize);
+        public void SpawnText(string text, float duration) => SpawnText(text, duration, false, null, Plugin.Config.TextSize);
 
         public void SpawnText(string text, float duration, bool enableShake, Color? color, float fontSize)
         {
@@ -27,18 +27,18 @@ namespace BeatSinger.Components
             Color initialcolor = Accessors.Access_FlyingTextColor(ref textSpawner);
             float initialSize = Accessors.Access_FlyingTextFontSize(ref textSpawner);
 #if DEBUG
-            if (Plugin.config.VerboseLogging)
+            if (Plugin.Config.VerboseLogging)
             {
-                Plugin.log?.Info($"Text Settings:");
-                Plugin.log?.Info($"       Duration: {duration}");
-                Plugin.log?.Info($"   ShakeEnabled: {(enableShake ? "True" : "False")}");
-                Plugin.log?.Info($"          Color: {(color?.ToString() ?? "Default")}");
-                Plugin.log?.Info($"           Size: {fontSize}");
+                Plugin.Logger?.Info($"Text Settings:");
+                Plugin.Logger?.Info($"       Duration: {duration}");
+                Plugin.Logger?.Info($"   ShakeEnabled: {(enableShake ? "True" : "False")}");
+                Plugin.Logger?.Info($"          Color: {(color?.ToString() ?? "Default")}");
+                Plugin.Logger?.Info($"           Size: {fontSize}");
             }
 #endif
             if (duration <= 0)
             {
-                Plugin.log?.Warn($"Text '{text}' has a duration less than 0. Using 1s instead.");
+                Plugin.Logger?.Warn($"Text '{text}' has a duration less than 0. Using 1s instead.");
                 duration = 1;
             }
             Accessors.Access_FlyingTextDuration(ref textSpawner) = duration;
@@ -48,7 +48,7 @@ namespace BeatSinger.Components
             if (fontSize > 0)
                 Accessors.Access_FlyingTextFontSize(ref textSpawner) = fontSize;
 
-            textSpawner.SpawnText(Plugin.config.Position, Quaternion.identity, Quaternion.Inverse(Quaternion.identity), text);
+            textSpawner.SpawnText(Plugin.Config.Position, Quaternion.identity, Quaternion.Inverse(Quaternion.identity), text);
 
             // Reset values
             Accessors.Access_FlyingTextDuration(ref textSpawner) = initialDuration;

@@ -1,11 +1,12 @@
 ﻿using System;
 using System.Runtime.CompilerServices;
 using BeatSaberMarkupLanguage.Attributes;
-using BeatSaberMarkupLanguage.Notify;
+using BeatSaberMarkupLanguage;
 using BeatSinger.Helpers;
 using BS_Utils.Utilities;
 using UnityEngine;
 using UnityEngine.XR;
+using Config = BS_Utils.Utilities.Config;
 
 namespace BeatSinger
 {
@@ -95,7 +96,7 @@ namespace BeatSinger
         public void Save()
         {
             if (VerboseLogging)
-                Plugin.log?.Debug($"Saving config.");
+                Plugin.Logger?.Debug($"Saving config.");
             SetBool(Section_Mod, "Enabled", DisplayLyrics);
             SetBool(Section_Mod, nameof(EnableToggleKey), EnableToggleKey);
             SetInt(Section_Mod, nameof(ToggleKeyCode), ToggleKeyCode);
@@ -118,15 +119,15 @@ namespace BeatSinger
         public void Load()
         {
             if (VerboseLogging)
-                Plugin.log?.Debug($"Loading config.");
-            int defaultKeycode;
+                Plugin.Logger?.Debug($"Loading config.");
+            int defaultKeycode = (int)KeyCode.L;
 
-            if (XRDevice.model.IndexOf("rift", StringComparison.InvariantCultureIgnoreCase) != -1)
-                defaultKeycode = (int)ConInput.Oculus.LeftThumbstickPress;
-            else if (XRDevice.model.IndexOf("vive", StringComparison.InvariantCultureIgnoreCase) != -1)
-                defaultKeycode = (int)ConInput.Vive.LeftTrackpadPress;
-            else
-                defaultKeycode = (int)ConInput.WinMR.LeftThumbstickPress;
+            //if (XRDevice.mo.IndexOf("rift", StringComparison.InvariantCultureIgnoreCase) != -1)
+            //    defaultKeycode = (int)ConInput.Oculus.LeftThumbstickPress;
+            //else if (XRDevice.model.IndexOf("vive", StringComparison.InvariantCultureIgnoreCase) != -1)
+            //    defaultKeycode = (int)ConInput.Vive.LeftTrackpadPress;
+            //else
+            //    defaultKeycode = (int)ConInput.WinMR.LeftThumbstickPress;
 
             DisplayLyrics = GetBool(Section_Mod, "Enabled", true, true);
             EnableToggleKey = GetBool(Section_Mod, nameof(EnableToggleKey), false, true);

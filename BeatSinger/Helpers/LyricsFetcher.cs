@@ -21,7 +21,7 @@ namespace BeatSinger
     /// </summary>
     public static class LyricsFetcher
     {
-        public static event EventHandler<IPreviewBeatmapLevel> LyricsOnlineFetchStarted;
+        public static event EventHandler<BeatmapLevel> LyricsOnlineFetchStarted;
         public static event EventHandler<LyricsFetchedEventArgs> LyricsOnlineFetchFinished;
         public static bool FetchInProgress { get; private set; }
         private static void PopulateFromJson(string jsonString, List<Subtitle> subtitles)
@@ -96,7 +96,7 @@ namespace BeatSinger
 
                         if (!int.TryParse(line, out int _))
                         {
-                            Plugin.log?.Warn($"Line {lineNumber}: {line} is not an integer.");
+                            Plugin.Logger?.Warn($"Line {lineNumber}: {line} is not an integer.");
                             invalid = true;
                             break;
                         }
@@ -110,7 +110,7 @@ namespace BeatSinger
 
                         if (!m.Success)
                         {
-                            Plugin.log?.Error($"Invalid line in SRT file, line {lineNumber}: '{line}'");
+                            Plugin.Logger?.Error($"Invalid line in SRT file, line {lineNumber}: '{line}'");
                             invalid = true;
                             break;
                         }
@@ -158,7 +158,7 @@ namespace BeatSinger
             }
             if (invalid)
             {
-                Plugin.log?.Warn("Invalid subtiles file found, cancelling load...");
+                Plugin.Logger?.Warn("Invalid subtiles file found, cancelling load...");
                 subtitles.Clear();
             }
         }
@@ -167,13 +167,13 @@ namespace BeatSinger
         ///   Fetches the lyrics of the given song on the local file system and, if they're found,
         ///   populates the given list.
         /// </summary>
-        public static bool TryGetLocalLyrics(CustomPreviewBeatmapLevel level, out SubtitleContainer container)
+        public static bool TryGetLocalLyrics(BeatmapLevel level, out SubtitleContainer container)
         {
             container = SubtitleContainer.Empty;
             if (level == null)
                 return false;
-            string songDirectory = level.customLevelPath;
-            Plugin.log?.Debug($"Song directory: {songDirectory}.");
+            string songDirectory = level.GetCustomLevelPath();
+            Plugin.Logger?.Debug($"Song directory: {songDirectory}.");
             if (string.IsNullOrWhiteSpace(songDirectory) || !Directory.Exists(songDirectory))
                 return false;
 
@@ -211,82 +211,48 @@ namespace BeatSinger
             return false;
         }
 
-        public static IEnumerator FetchOnlineLyrics(IPreviewBeatmapLevel level, SubtitleContainer container)
+        public static async Task FetchOnlineLyrics(BeatmapLevel level, SubtitleContainer container)
         {
-            if (level == null)
-                yield break;
-            if (FetchInProgress)
-                yield break;
             LyricsOnlineFetchStarted.RaiseEventSafe(null, level, nameof(LyricsOnlineFetchStarted));
-            Plugin.log?.Debug($"Searching for lyrics for {level.songName} by {level.songAuthorName}");
+            Plugin.Logger?.Debug($"Searching for lyrics for {level.songName} by {level.songAuthorName}");
             FetchInProgress = true;
             try
             {
-                CustomPreviewBeatmapLevel customLevel = level as CustomPreviewBeatmapLevel;
                 List<Subtitle> subtitles = new List<Subtitle>();
-                yield return GetBeatSingerOnlineLyrics(level, subtitles);
+                // Get LrcLib lyrics
 
                 if (subtitles.Count != 0)
                 {
-                    container.Source = "beatsinger.herokuapp.com";
-                    container.SourceType = LyricSource.Online_BeatSinger;
-                    goto FoundOnlineLyrics;
+                    container.Source = "lrcLib";
+                    container.SourceType = LyricSource.Online_LrcLib;
                 }
 
-                if (!string.IsNullOrEmpty(level.songAuthorName))
-                    yield return GetMusixmatchLyrics(level.songName, level.songAuthorName, subtitles);
-                else
-                    Plugin.log?.Debug($"Song has no artist name.");
-
-                if (subtitles.Count != 0)
-                {
-                    container.Source = "MusixMatch";
-                    container.SourceType = LyricSource.Online_MusixMatch;
-                    goto FoundOnlineLyrics;
-                }
-                if (!string.IsNullOrEmpty(level.songSubName))
-                    yield return GetMusixmatchLyrics(level.songName, level.songSubName, subtitles);
-                else
-                    Plugin.log?.Debug($"Song has no subname.");
-
-                if (subtitles.Count != 0)
-                {
-                    container.Source = "MusixMatch";
-                    container.SourceType = LyricSource.Online_MusixMatch;
-                    goto FoundOnlineLyrics;
-                }
-
-                yield break;
-
-            FoundOnlineLyrics:
-                string songDir = customLevel?.customLevelPath;
+                string songDir = level.GetCustomLevelPath();
                 container.SetSubtitles(subtitles);
-                if (Plugin.config.SaveFetchedLyrics)
+                if (Plugin.Config.SaveFetchedLyrics)
                 {
                     if (!string.IsNullOrEmpty(songDir))
                     {
-                        Task.Run(() =>
+
+                        string lyricsPath = Path.Combine(songDir, "lyrics.lrc");
+                        try
                         {
-                            string lyricsPath = Path.Combine(songDir, "lyrics.json");
-                            try
+                            if (!File.Exists(lyricsPath))
                             {
-                                if (!File.Exists(lyricsPath))
-                                {
-                                    File.WriteAllText(lyricsPath, container.ToJson().ToString(3));
-                                    Plugin.log?.Info($"Saved fetched lyrics to '{lyricsPath}'");
-                                }
-                                else
-                                    Plugin.log?.Warn($"Unable to save lyrics, file already exists: '{lyricsPath}'");
+                                File.WriteAllText(lyricsPath, container.ToLrcString());
+                                Plugin.Logger?.Info($"Saved fetched lyrics to '{lyricsPath}'");
                             }
-                            catch (Exception e)
-                            {
-                                Plugin.log?.Error($"Error saving fetched lyrics to '{lyricsPath}': {e.Message}");
-                                Plugin.log?.Debug(e);
-                            }
-                        });
+                            else
+                                Plugin.Logger?.Warn($"Unable to save lyrics, file already exists: '{lyricsPath}'");
+                        }
+                        catch (Exception e)
+                        {
+                            Plugin.Logger?.Error($"Error saving fetched lyrics to '{lyricsPath}': {e.Message}");
+                            Plugin.Logger?.Debug(e);
+                        }
                     }
                     else
-                        Plugin.log?.Warn($"Unable save lyrics, song directory couldn't be determined.");
+                        Plugin.Logger?.Warn($"Unable save lyrics, song directory couldn't be determined.");
                 }
             }
             finally
@@ -295,160 +261,13 @@ namespace BeatSinger
                 LyricsOnlineFetchFinished.RaiseEventSafe(null, new LyricsFetchedEventArgs(level, container), nameof(LyricsOnlineFetchFinished));
             }
         }
-
-        /// <summary>
-        ///   Fetches the lyrics of the given song online asynchronously from the BeatSinger website
-        ///   and, if they're found, populates the given list.
-        /// </summary>
-        private static IEnumerator GetBeatSingerOnlineLyrics(IPreviewBeatmapLevel level, List<Subtitle> subtitles)
-        {
-            // Perform request
-            UnityWebRequest req = UnityWebRequest.Get($"https://beatsinger.herokuapp.com/{level.GetLyricsHash()}");
-
-            yield return req.SendWebRequest();
-
-            if (req.isNetworkError || req.isHttpError)
-            {
-                Plugin.log?.Warn($"Error getting lyrics from 'beatsinger.herokuapp.com': { req.error}");
-            }
-            else if (req.responseCode == 200)
-            {
-                // Request done, process result
-                try
-                {
-                    if (req.GetResponseHeader("Content-Type") == "application/json")
-                    {
-                        PopulateFromJson(req.downloadHandler.text, subtitles);
-                    }
-                    else
-                    {
-                        using (StringReader reader = new StringReader(req.downloadHandler.text))
-                            PopulateFromSrt(reader, subtitles);
-                    }
-                }
-                catch (Exception e)
-                {
-                    Plugin.log?.Error($"Error parsing lyrics response: {e.Message}");
-                    Plugin.log?.Debug(e);
-                }
-            }
-
-            req.Dispose();
-        }
-
-        /// <summary>
-        ///   Fetches the lyrics of the given song online asynchronously using Musixmatch and, if they're found,
-        ///   populates the given list.
-        /// </summary>
-        private static IEnumerator GetMusixmatchLyrics(string song, string artist, List<Subtitle> subtitles)
-        {
-            // Perform request
-            string qTrack = UnityWebRequest.EscapeURL(song);
-            string qArtist = UnityWebRequest.EscapeURL(artist);
-
-            string url = "https://apic-desktop.musixmatch.com/ws/1.1/macro.subtitles.get"
-                       + $"?format=json&q_track={qTrack}&q_artist={qArtist}&user_language=en"
-                       + "&userblob_id=aG9va2VkIG9uIGEgZmVlbGluZ19ibHVlIHN3ZWRlXzE3Mg"
-                       + "&subtitle_format=mxm&app_id=web-desktop-app-v1.0"
-                       + "&usertoken=180220daeb2405592f296c4aea0f6d15e90e08222b559182bacf92";
-
-            if (Plugin.config.VerboseLogging)
-                Plugin.log?.Debug($"Requesting lyrics from '{url}'");
-            UnityWebRequest req = UnityWebRequest.Get(url);
-
-            req.SetRequestHeader("Cookie", "x-mxm-token-guid=cd25ed55-85ea-445b-83cd-c4b173e20ce7");
-
-            yield return req.SendWebRequest();
-
-            if (req.isNetworkError || req.isHttpError)
-            {
-                Plugin.log?.Error($"Network error getting lyrics from MusixMatch: {req.error}");
-            }
-            else
-            {
-                // Request done, process result
-                try
-                {
-
-                    JSONArray subtitlesArray = ParseMusixMatchResponse(req.downloadHandler.text);
-                    if (subtitlesArray != null)
-                    {
-                        // No need to sort subtitles here, it should already be done.
-                        subtitles.Capacity = subtitlesArray.Count;
-
-                        foreach (JSONNode node in subtitlesArray)
-                        {
-                            subtitles.Add(new Subtitle(node));
-                        }
-                    }
-                }
-                catch (NullReferenceException e)
-                {
-                    // JSON key not found.
-                    Plugin.log?.Error($"Error parsing MusixMatch lyrics json response. Response is missing an expected key.");
-                    Plugin.log?.Debug(e);
-                    if (Plugin.config.VerboseLogging)
-                    {
-                        Plugin.log?.Debug(req.downloadHandler.text);
-                    }
-                }
-                catch (Exception e)
-                {
-                    Plugin.log?.Error($"Error parsing MusixMatch lyrics json response: {e.Message}");
-                    Plugin.log?.Debug(e);
-                }
-            }
-
-            req.Dispose();
-        }
-
-        public static JSONArray ParseMusixMatchResponse(string jsonResponse)
-        {
-            JSONNode res = JSON.Parse(jsonResponse);
-            MusixMatchStatus status = (MusixMatchStatus)res["message"]["header"]["status_code"].AsInt;
-            if (status != MusixMatchStatus.Success)
-            {
-                Plugin.log?.Error($"Error getting lyrics from MusixMatch: {status.GetReasonString()}");
-                return null;
-            }
-            JSONNode lyricResponse = res["message"]["body"]["macro_calls"]["track.subtitles.get"]["message"];
-            MusixMatchStatus lyricResponseStatus = (MusixMatchStatus)lyricResponse["header"]["status_code"].AsInt;
-
-            switch (lyricResponseStatus)
-            {
-                case MusixMatchStatus.NotFound:
-                    Plugin.log?.Info($"Lyrics not found on MusixMatch.");
-                    return null;
-                default:
-                    if (Plugin.config.VerboseLogging)
-                        Plugin.log?.Debug($"MusixMatch lyric response status is '{lyricResponseStatus}': {lyricResponseStatus.GetReasonString()}");
-                    break;
-            }
-            JSONNode subtitleObject = lyricResponse["body"]["subtitle_list"]
-                                         .AsArray[0]["subtitle"];
-
-            JSONArray subtitlesArray = JSON.Parse(subtitleObject["subtitle_body"].Value).AsArray;
-            if (subtitlesArray == null)
-                Plugin.log?.Warn($"MusixMatch does not have lyrics for this song.");
-            return subtitlesArray;
-        }
-
-        /// <summary>
-        ///   Gets an ID that can be used to identify lyrics on the Beat Singer lyrics resolver.
-        /// </summary>
-        public static string GetLyricsHash(this IPreviewBeatmapLevel level)
-        {
-            string id = string.Join(", ", level.songName, level.songAuthorName, level.songSubName, level.beatsPerMinute, level.songDuration, level.songTimeOffset);
-
-            return Convert.ToBase64String(Encoding.UTF8.GetBytes(id));
-        }
     }
 
     public class LyricsFetchedEventArgs
     {
-        public readonly IPreviewBeatmapLevel BeatmapLevel;
+        public readonly BeatmapLevel BeatmapLevel;
         public readonly SubtitleContainer Subtitles;
-        public LyricsFetchedEventArgs(IPreviewBeatmapLevel level, SubtitleContainer subtitles)
+        public LyricsFetchedEventArgs(BeatmapLevel level, SubtitleContainer subtitles)
         {
             BeatmapLevel = level;
             Subtitles = subtitles;
@@ -498,7 +317,7 @@ namespace BeatSinger
         /// </summary>
         GeneralFailure = 500,
         /// <summary>
-        /// Our system is a bit busy at the moment and your request can’t be satisfied.
+        /// Our system is a bit busy at the moment and your request canï¿½t be satisfied.
         /// </summary>
         ServiceUnavailable = 503
     }

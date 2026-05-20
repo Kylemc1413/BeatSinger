@@ -14,7 +14,8 @@ namespace BeatSinger.Helpers
         File_SRT = 1,
         File_JSON = 2,
         Online_BeatSinger = 3,
-        Online_MusixMatch = 4
+        Online_MusixMatch = 4,
+        Online_LrcLib = 5,
     }
     /// <summary>
     ///   Container for subtitles.

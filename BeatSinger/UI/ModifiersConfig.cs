@@ -1,14 +1,16 @@
 ﻿using BeatSaberMarkupLanguage.Attributes;
+using BeatSaberMarkupLanguage.Components;
 using BeatSaberMarkupLanguage.Components.Settings;
-using BeatSaberMarkupLanguage.Notify;
 using BeatSaberMarkupLanguage.Parser;
 using BeatSaberMarkupLanguage.TypeHandlers.Settings;
 using BeatSinger.Helpers;
 using HMUI;
 using IPA.Utilities;
+using IPA.Utilities.Async;
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.IO;
 using System.Linq;
 using System.Runtime.CompilerServices;
@@ -19,7 +21,7 @@ using UnityEngine.EventSystems;
 
 namespace BeatSinger.UI
 {
-    public class ModifiersConfig : INotifiableHost
+    public class ModifiersConfig : NotifiableBase
     {
 
         [UIAction("OnDragReleased")]
@@ -33,7 +35,7 @@ namespace BeatSinger.UI
 
         public ModifiersConfig()
         {
-            Plugin.config.EnabledChanged += OnEnabledChanged;
+            Plugin.Config.EnabledChanged += OnEnabledChanged;
             Plugin.SelectedLevelChanged += OnSelectedLevelChanged;
             FetchEnabled = !LyricsFetcher.FetchInProgress;
             LyricsFetcher.LyricsOnlineFetchStarted += OnOnlineFetchStarted;
@@ -61,7 +63,7 @@ namespace BeatSinger.UI
             FetchEnabled = true;
         }
 
-        private void OnOnlineFetchStarted(object sender, IPreviewBeatmapLevel e)
+        private void OnOnlineFetchStarted(object sender, BeatmapLevel e)
         {
             FetchEnabled = false;
         }
@@ -82,10 +84,10 @@ namespace BeatSinger.UI
         [UIValue(nameof(Enabled))]
         public bool Enabled
         {
-            get => Plugin.config.DisplayLyrics;
+            get => Plugin.Config.DisplayLyrics;
             set
             {
-                Plugin.config.DisplayLyrics = value;
+                Plugin.Config.DisplayLyrics = value;
                 NotifyEnabledChanged();
             }
         }
@@ -119,12 +121,12 @@ namespace BeatSinger.UI
         {
             if (DragReleaseSupported && slider != null)
             {
-                float val = slider.slider.value;
-                slider.slider.minValue = OffsetMin;
-                slider.slider.maxValue = OffsetMax;
-                slider.slider.numberOfSteps = (int)Math.Round((OffsetMax - OffsetMin) / slider.increments) + 1;
-                slider.slider.value = val + 0.0001f;
-                slider.slider.value = val;
+                float val = slider.Slider.value;
+                slider.Slider.minValue = OffsetMin;
+                slider.Slider.maxValue = OffsetMax;
+                slider.Slider.numberOfSteps = (int)Math.Round((OffsetMax - OffsetMin) / slider.Increments) + 1;
+                slider.Slider.value = val + 0.0001f;
+                slider.Slider.value = val;
                 slider.ReceiveValue();
             }
         }
@@ -209,29 +211,30 @@ namespace BeatSinger.UI
                 return;
             try
             {
-                if (Plugin.SelectedLevel is CustomPreviewBeatmapLevel level)
+                if (Plugin.SelectedLevel.hasPrecalculatedData)
                 {
-                    if (Directory.Exists(level.customLevelPath))
+                    var customLevelPath = Plugin.SelectedLevel.GetCustomLevelPath();
+                    if (Directory.Exists(customLevelPath))
                     {
-                        string lyricsPath = Path.Combine(level.customLevelPath, "lyrics.json");
+                        string lyricsPath = Path.Combine(customLevelPath, "lyrics.json");
                         File.WriteAllText(lyricsPath, container.ToJson().ToString(3));
-                        Plugin.log?.Info($"Updated lyrics file at '{lyricsPath}'");
+                        Plugin.Logger?.Info($"Updated lyrics file at '{lyricsPath}'");
                     }
                 }
             }
             catch (Exception e)
             {
-                Plugin.log?.Error($"Error saving song lyric settings: {e.Message}");
-                Plugin.log?.Debug(e);
+                Plugin.Logger?.Error($"Error saving song lyric settings: {e.Message}");
+                Plugin.Logger?.Debug(e);
             }
         }
 
         [UIAction("Fetch")]
-        public void FetchSubtitles()
+        public async Task FetchSubtitles()
         {
             SubtitleContainer container = SubtitleContainer.Empty;
 
-            SharedCoroutineStarter.instance.StartCoroutine(LyricsFetcher.FetchOnlineLyrics(Plugin.SelectedLevel, container));
+            UnityMainThreadTaskScheduler.Factory.StartNew(() => LyricsFetcher.FetchOnlineLyrics(Plugin.SelectedLevel, container)).Wait();
         }
 
         [UIAction("PlaySong")]
@@ -255,12 +258,6 @@ namespace BeatSinger.UI
 
         [UIAction("formatter-percent")]
         public string FloatToPercent(float val) => val.ToString("P");
-
-        public void NotifyPropertyChanged([CallerMemberName] string propertyName = "")
-        {
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
-        }
-        public event PropertyChangedEventHandler PropertyChanged;
 
         [UIAction("#post-parse")]
         public void PostParse()

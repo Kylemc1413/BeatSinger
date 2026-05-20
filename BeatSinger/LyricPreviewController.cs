@@ -46,7 +46,7 @@ namespace BeatSinger
         /// </summary>
         private void Awake()
         {
-            PreviewPlayer = Resources.FindObjectsOfTypeAll<SongPreviewPlayer>().FirstOrDefault();
+            PreviewPlayer = FindFirstObjectByType<SongPreviewPlayer>();
         }
         /// <summary>
         /// Only ever called once on the first frame the script is Enabled. Start is called after every other script's Awake() and before Update().
@@ -64,7 +64,7 @@ namespace BeatSinger
                 FloatingScreen = CreateFloatingScreen();
                 LyricsView = BeatSaberUI.CreateViewController<LyricsViewController>();
                 LyricsView.CloseClicked += OnLyricsViewClosedClicked;
-                FloatingScreen.SetRootViewController(LyricsView, false);
+                FloatingScreen.SetRootViewController(LyricsView, ViewController.AnimationType.None);
                 SetScreenTransform(FloatingScreen, new Pose(new Vector3(0, 1.6f, 2.4f), Quaternion.identity));
             }
             FloatingScreen?.gameObject.SetActive(true);
@@ -110,16 +110,16 @@ namespace BeatSinger
             LoadCancellationSource = new CancellationTokenSource();
             if (!Plugin.SubtitlesLoaded)
             {
-                Plugin.log?.Warn($"Cannot preview song's lyrics, no lyrics are available.");
+                Plugin.Logger?.Warn($"Cannot preview song's lyrics, no lyrics are available.");
                 return;
             }
-            AudioClip audioClip = await Plugin.SelectedLevel.GetPreviewAudioClipAsync(loadCancellationSource.Token);
+            AudioClip audioClip = await SongCore.Loader.CustomLevelLoader._audioClipAsyncLoader.LoadPreview(Plugin.SelectedLevel);
             ShowLyricsPanel();
 
             audioClip.LoadAudioData();
             if (audioClip.loadState != AudioDataLoadState.Loaded)
             {
-                Plugin.log?.Debug($"Beginning audio load: {audioClip.loadState}");
+                Plugin.Logger?.Debug($"Beginning audio load: {audioClip.loadState}");
                 await Task.Run(async () =>
                 {
                     AudioDataLoadState loadState = audioClip.loadState;
@@ -128,10 +128,10 @@ namespace BeatSinger
                         await Task.Delay(25).ConfigureAwait(false);
                         loadState = audioClip.loadState;
                     }
-                    Plugin.log?.Debug($"Audio loading finished: {audioClip.loadState}");
+                    Plugin.Logger?.Debug($"Audio loading finished: {audioClip.loadState}");
                 });
             }
-            PreviewPlayer.CrossfadeTo(audioClip, 0, audioClip.length);
+            PreviewPlayer.CrossfadeTo(audioClip, -4f, 0, audioClip.length, null);
             AudioSources = Accessors.Access_PreviewPlayerAudioSources(ref PreviewPlayer);
             if (audioClip != null && AudioSources != null && AudioSources.Length > 0)
             {
@@ -149,7 +149,7 @@ namespace BeatSinger
             LoadCancellationSource = null;
             HideLyricsPanel();
 
-            PreviewPlayer?.FadeOut();
+            PreviewPlayer?.FadeOut(0);
             AudioSources = null;
             if (LyricsComponent != null)
             {

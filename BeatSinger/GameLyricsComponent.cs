@@ -12,6 +12,7 @@ using UnityEngine;
 using Zenject;
 using BeatSinger.Components;
 using BS_Utils.Utilities;
+using IPA.Utilities.Async;
 
 namespace BeatSinger
 {
@@ -47,16 +48,16 @@ namespace BeatSinger
             // then we get its GameSongController to find the audio clip,
             // and its FlyingTextSpawner to display the lyrics.
 
-            if (Plugin.config.VerboseLogging)
+            if (Plugin.Config.VerboseLogging)
             {
-                Plugin.log?.Debug("Attached to scene.");
-                Plugin.log?.Info($"Lyrics are {(Plugin.config.DisplayLyrics ? "enabled" : "disabled")}.");
+                Plugin.Logger?.Debug("Attached to scene.");
+                Plugin.Logger?.Info($"Lyrics are {(Plugin.Config.DisplayLyrics ? "enabled" : "disabled")}.");
             }
 
-            FlyingTextSpawner flyingTextSpawner = FindObjectOfType<FlyingTextSpawner>();
-            songController = FindObjectOfType<GameSongController>();
+            FlyingTextSpawner flyingTextSpawner = FindFirstObjectByType<FlyingTextSpawner>();
+            songController = FindFirstObjectByType<GameSongController>();
 
-            var sceneSetup = FindObjectOfType<GameplayCoreSceneSetup>();
+            var sceneSetup = FindFirstObjectByType<GameplayCoreInstaller>();
             if (songController == null || sceneSetup == null)
                 yield break;
 
@@ -69,58 +70,56 @@ namespace BeatSinger
             }
             if (flyingTextSpawner == null)
             {
-                Plugin.log?.Error($"Could not get a FlyingTextSpawner.");
+                Plugin.Logger?.Error($"Could not get a FlyingTextSpawner.");
                 yield break;
             }
             ILyricSpawner spawner = new FlyingTextLyricSpawner(flyingTextSpawner);
-            var sceneSetupData = Accessors.Access_SceneSetupData(ref sceneSetup);
+            var sceneSetupData = sceneSetup._sceneSetupData;
 
             if (sceneSetupData == null)
                 yield break;
             AudioTimeSyncController audioTimeSyncController = Accessors.Access_AudioTimeSync(ref songController);
             if (audioTimeSyncController == null)
             {
-                Plugin.log?.Error($"Could not get the AudioTimeSyncController.");
+                Plugin.Logger?.Error($"Could not get the AudioTimeSyncController.");
                 yield break;
             }
             IAudioSource audioWrapper = new AudioTimeSyncWrapper(audioTimeSyncController);
 
-            IPreviewBeatmapLevel level = sceneSetupData?.difficultyBeatmap.level ?? Plugin.SelectedLevel;
+            BeatmapLevel level = sceneSetupData?.beatmapLevel ?? Plugin.SelectedLevel;
 
-            Plugin.log?.Info($"Corresponding song data found: {level.songName} by {level.songAuthorName} ({(level.songSubName != null ? level.songSubName : "No sub-name")}).");
+            Plugin.Logger?.Info($"Corresponding song data found: {level.songName} by {level.songAuthorName} ({(level.songSubName != null ? level.songSubName : "No sub-name")}).");
 
-
-            CustomPreviewBeatmapLevel customLevel = level as CustomPreviewBeatmapLevel;
-            if (Plugin.config.VerboseLogging)
-                Plugin.log?.Debug($"{level.songName} is {(customLevel != null ? "" : "not ")}a custom level.");
+            bool isCustom = level.hasPrecalculatedData;
+            if (Plugin.Config.VerboseLogging)
+                Plugin.Logger?.Debug($"{level.songName} is {(isCustom ? "" : "not ")}a custom level.");
             SubtitleContainer container = Plugin.SelectedLevelSubtitles;
 
             if (container != null && container.Count > 0)
             {
                 Initialize(audioWrapper, spawner, container);
-                Plugin.log?.Info("Lyrics already loaded.");
+                Plugin.Logger?.Info("Lyrics already loaded.");
 
                 // Lyrics found locally, continue with them.
                 SpawnText("Lyrics loaded", 3f);
             }
-            else if (customLevel != null && LyricsFetcher.TryGetLocalLyrics(customLevel, out container))
+            else if (isCustom && LyricsFetcher.TryGetLocalLyrics(level, out container))
             {
                 // This doesn't set Plugin.SelectedLevelSubtitles, but it probably doesn't matter because they'll be loaded on MenuScene.
                 Initialize(audioWrapper, spawner, container);
-                Plugin.log?.Info("Found local lyrics.");
-                Plugin.log?.Info($"These lyrics can be uploaded online using the ID: \"{level.GetLyricsHash()}\".");
+                Plugin.Logger?.Info("Found local lyrics.");
 
                 // Lyrics found locally, continue with them.
                 SpawnText("Lyrics found locally", 3f);
             }
             else
             {
-                Plugin.log?.Debug("Did not find local lyrics, trying online lyrics...");
+                Plugin.Logger?.Debug("Did not find local lyrics, trying online lyrics...");
                 container = SubtitleContainer.Empty;
                 // When this coroutine ends, it will call the given callback with a list
                 // of all the subtitles we found, and allow us to react.
                 // If no subs are found, the callback is not called.
-                yield return LyricsFetcher.FetchOnlineLyrics(level, container);
+                UnityMainThreadTaskScheduler.Factory.StartNew(() => LyricsFetcher.FetchOnlineLyrics(level, container)).Wait();
                 if (container.Count > 0)
                 {
                     Initialize(audioWrapper, spawner, container);

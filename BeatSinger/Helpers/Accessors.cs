@@ -10,16 +10,11 @@ namespace BeatSinger.Helpers
         public static readonly FieldAccessor<GameSongController, AudioTimeSyncController>.Accessor Access_AudioTimeSync
             = FieldAccessor<GameSongController, AudioTimeSyncController>.GetAccessor("_audioTimeSyncController");
 
-        public static readonly FieldAccessor<GameplayCoreSceneSetup, GameplayCoreSceneSetupData>.Accessor Access_SceneSetupData
-            = FieldAccessor<GameplayCoreSceneSetup, GameplayCoreSceneSetupData>.GetAccessor("_sceneSetupData");
-
-
         public static readonly FieldAccessor<MonoInstallerBase, DiContainer>.Accessor Access_DiContainer
             = FieldAccessor<MonoInstallerBase, DiContainer>.GetAccessor("<Container>k__BackingField");
 
         public static readonly FieldAccessor<FlyingTextSpawner, FlyingTextEffect.Pool>.Accessor Access_FlyingTextEffectPool
             = FieldAccessor<FlyingTextSpawner, FlyingTextEffect.Pool>.GetAccessor("_flyingTextEffectPool");
-
 
         public static readonly FieldAccessor<FlyingTextSpawner, float>.Accessor Access_FlyingTextDuration
             = FieldAccessor<FlyingTextSpawner, float>.GetAccessor("_duration");
