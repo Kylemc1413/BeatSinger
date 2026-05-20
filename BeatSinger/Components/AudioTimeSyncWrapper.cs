@@ -4,20 +4,19 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace BeatSinger.Components
+namespace BeatSinger.Components;
+
+public class AudioTimeSyncWrapper : IAudioSource
 {
-    public class AudioTimeSyncWrapper : IAudioSource
+    private AudioTimeSyncController TimeSyncController;
+    public AudioTimeSyncWrapper(AudioTimeSyncController controller)
     {
-        private AudioTimeSyncController TimeSyncController;
-        public AudioTimeSyncWrapper(AudioTimeSyncController controller)
-        {
-            TimeSyncController = controller;
-        }
-
-        public float songTime => TimeSyncController.songTime;
-
-        public float timeScale => TimeSyncController.timeScale;
-
-        public float songEndTime => TimeSyncController.songEndTime;
+        TimeSyncController = controller;
     }
+
+    public float songTime => TimeSyncController.songTime;
+
+    public float timeScale => TimeSyncController.timeScale;
+
+    public float songEndTime => TimeSyncController.songEndTime;
 }

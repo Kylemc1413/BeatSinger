@@ -2,15 +2,15 @@
   "$schema": "https://raw.githubusercontent.com/bsmg/BSIPA-MetadataFileSchema/master/Schema.json",
   "id": "BeatSinger",
   "name": "BeatSinger",
+  "links": { "project-source": "https://github.com/kylemc1413/BeatSinger" },
   "author": "Grégoire Geis, Zingabopp",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Displays song lyrics in-game.",
-  "gameVersion": "1.11.1",
+  "gameVersion": "1.43.0",
   "dependsOn": {
-    "BSIPA": "^4.0.5",
-    "SongCore": "^2.9.11",
-    "BS Utils": "^1.4.11",
-    "BeatSaberMarkupLanguage": "^1.3.4"
-  },
-  "features": []
+    "BSIPA": "^4.3.0",
+    "SongCore": "^3.16.0",
+    "BS Utils": "^1.14.0",
+    "BeatSaberMarkupLanguage": "^1.14.0"
+  }
 }

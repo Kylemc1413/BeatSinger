@@ -5,11 +5,10 @@ using System.Text;
 using System.Threading.Tasks;
 using UnityEngine;
 
-namespace BeatSinger.Components
+namespace BeatSinger.Components;
+
+public interface ILyricSpawner
 {
-    public interface ILyricSpawner
-    {
-        void SpawnText(string text, float duration);
-        void SpawnText(string text, float duration, bool enableShake, Color? color, float fontSize);
-    }
+    void SpawnText(string text, float duration);
+    void SpawnText(string text, float duration, bool enableShake, Color? color, float fontSize);
 }
