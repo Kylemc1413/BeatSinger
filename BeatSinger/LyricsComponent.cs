@@ -115,7 +115,7 @@ public class LyricsComponent : MonoBehaviour
             }
 
             // Wait for time to display next lyrics
-            yield return new WaitForSeconds((subtitleTime - currentTime) * (1 / audio.timeScale));
+            yield return new WaitUntil(() => audio.songTime >= ((subtitleTime) * (1 / audio.timeScale)));
             if (!Plugin.Config.DisplayLyrics)
                 // Don't display lyrics this time
                 continue;

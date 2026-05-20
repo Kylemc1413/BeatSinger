@@ -3,7 +3,7 @@
 		<TargetFramework>net472</TargetFramework>
 		<LangVersion>14</LangVersion>
 		<BeatSaberDir>A:\Program Files\Steam\steamapps\common\Beat Saber</BeatSaberDir>
-		<AssemblyVersion>1.3.0</AssemblyVersion>
+		<AssemblyVersion>1.3.1</AssemblyVersion>
 		<Authors>Grégoire Geis, Zingabopp, Kyle1413</Authors>
 		<Description>Displays song lyrics in-game.</Description>
 		<RepositoryUrl>https://github.com/kylemc1413/BeatSinger</RepositoryUrl>
